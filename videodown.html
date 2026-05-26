@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VideoDown — הורדת סרטונים</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f4f6; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 2.5rem; }
+  .logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 0.5rem; }
+  .logo-icon { width: 44px; height: 44px; background: #E24B4A; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon i { font-size: 24px; color: #fff; }
+  .logo-text { font-size: 26px; font-weight: 700; color: #1a1a1a; }
+  .logo-text span { color: #E24B4A; }
+  .subtitle { font-size: 14px; color: #666; }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 14px; padding: 1.5rem; margin-bottom: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+  .source-tabs { display: flex; margin-bottom: 1.25rem; border: 1px solid #e5e5e5; border-radius: 10px; overflow: hidden; }
+  .src-tab { flex: 1; padding: 10px 12px; font-size: 13px; font-weight: 500; text-align: center; cursor: pointer; background: #f7f7f7; color: #888; border: none; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s; }
+  .src-tab + .src-tab { border-left: 1px solid #e5e5e5; }
+  .src-tab.active { background: #fff; color: #1a1a1a; font-weight: 600; }
+  .gdrive-svg { width: 16px; height: 16px; }
+  .url-row { display: flex; gap: 8px; }
+  .url-row input { flex: 1; padding: 0 12px; height: 42px; font-size: 14px; border-radius: 9px; border: 1px solid #ddd; background: #fafafa; color: #1a1a1a; outline: none; }
+  .url-row input:focus { border-color: #E24B4A; box-shadow: 0 0 0 3px rgba(226,75,74,0.12); background: #fff; }
+  .btn-analyze { height: 42px; padding: 0 18px; background: #E24B4A; color: #fff; border: none; border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .btn-analyze:hover { opacity: 0.88; }
+  .preview { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+  .thumb { width: 80px; height: 52px; background: #f0f0f0; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid #e5e5e5; }
+  .thumb i { font-size: 24px; color: #aaa; }
+  .vid-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+  .vid-meta { font-size: 12px; color: #888; display: flex; gap: 12px; }
+  .drive-panel { display: none; }
+  .drive-connect-box { border: 2px dashed #ddd; border-radius: 10px; padding: 1.5rem; text-align: center; }
+  .drive-connect-box.connected { border-style: solid; border-color: #3B6D11; background: #f0fae8; }
+  .btn-gdrive { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 9px; border: 1px solid #ddd; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; color: #1a1a1a; margin-bottom: 10px; }
+  .btn-gdrive:hover { border-color: #4285F4; box-shadow: 0 0 0 3px rgba(66,133,244,0.12); }
+  .drive-hint { font-size: 12px; color: #888; }
+  .drive-hint.ok { color: #3B6D11; font-weight: 600; }
+  .drive-file-list { margin-top: 1rem; display: none; }
+  .section-label { font-size: 11px; font-weight: 700; color: #999; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+  .file-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; cursor: pointer; }
+  .file-item:hover { background: #f7f7f7; }
+  .file-item.selected { background: #fff0f0; }
+  .file-item i { font-size: 18px; color: #E24B4A; }
+  .file-name { font-size: 13px; color: #1a1a1a; flex: 1; }
+  .file-size { font-size: 11px; color: #aaa; }
+  .quality-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .q-btn { border: 1px solid #e5e5e5; border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer; background: #fafafa; }
+  .q-btn:hover { border-color: #E24B4A; }
+  .q-btn.active { border: 2px solid #E24B4A; background: #fff5f5; }
+  .q-btn .q-name { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+  .q-btn .q-size { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .q-btn .q-badge { font-size: 10px; background: #E24B4A; color: #fff; border-radius: 4px; padding: 1px 5px; margin-top: 4px; display: inline-block; }
+  .format-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fmt-btn { border: 1px solid #e5e5e5; border-radius: 20px; padding: 6px 14px; font-size: 13px; cursor: pointer; background: #fafafa; color: #1a1a1a; font-weight: 500; }
+  .fmt-btn:hover { border-color: #E24B4A; }
+  .fmt-btn.active { background: #E24B4A; color: #fff; border-color: #E24B4A; }
+  .btn-download { width: 100%; height: 46px; background: #E24B4A; color: #fff; border: none; border-radius: 11px; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 0.5rem; box-shadow: 0 2px 8px rgba(226,75,74,0.25); }
+  .btn-download:hover { opacity: 0.88; }
+  .btn-download i { font-size: 20px; }
+  .progress-bar { height: 5px; background: #eee; border-radius: 3px; overflow: hidden; margin-top: 12px; display: none; }
+  .progress-fill { height: 100%; background: #E24B4A; width: 0%; transition: width 0.3s; border-radius: 3px; }
+  .status-msg { font-size: 13px; color: #aaa; text-align: center; margin-top: 8px; min-height: 20px; }
+  .status-msg.ok { color: #3B6D11; font-weight: 600; }
+  .status-msg.err { color: #E24B4A; font-weight: 600; }
+  .supported { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem; }
+  .site-tag { font-size: 12px; color: #888; background: #fff; border: 1px solid #e5e5e5; border-radius: 6px; padding: 4px 10px; }
+  @media (max-width: 480px) { .quality-grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon"><i class="ti ti-brand-youtube"></i></div>
+      <span class="logo-text">Video<span>Down</span></span>
+    </div>
+    <p class="subtitle">הורד סרטונים מכל אתר או מ-Google Drive</p>
+  </div>
+
+  <div class="card">
+    <div class="source-tabs">
+      <div class="src-tab active" onclick="switchSource('url')" id="tab-url">
+        <i class="ti ti-link"></i> קישור מהאינטרנט
+      </div>
+      <div class="src-tab" onclick="switchSource('drive')" id="tab-drive">
+        <svg class="gdrive-svg" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
+          <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+          <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/>
+          <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/>
+          <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
+          <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
+          <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 27h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+        </svg>
+        Google Drive
+      </div>
+    </div>
+
+    <div id="url-panel">
+      <div class="url-row">
+        <input type="text" id="urlInput" placeholder="https://www.youtube.com/watch?v=..." />
+        <button class="btn-analyze" onclick="analyze()"><i class="ti ti-eye"></i>נתח</button>
+      </div>
+      <div id="previewBox" style="display:none;">
+        <div class="preview">
+          <div class="thumb"><i class="ti ti-player-play"></i></div>
+          <div class="vid-info">
+            <div class="vid-title" id="vidTitle"></div>
+            <div class="vid-meta">
+              <span id="vidDur"><i class="ti ti-clock" style="font-size:12px;vertical-align:-1px"></i> --:--</span>
+              <span id="vidChan"><i class="ti ti-user" style="font-size:12px;vertical-align:-1px"></i> --</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="drive-panel" class="drive-panel">
+      <div class="drive-connect-box" id="driveBox">
+        <button class="btn-gdrive" onclick="connectDrive()">
+          <svg class="gdrive-svg" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg">
+            <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+            <path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/>
+            <path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/>
+            <path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/>
+            <path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/>
+            <path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 27h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+          </svg>
+          התחבר ל-Google Drive
+        </button>
+        <div class="drive-hint" id="driveHint">יש להתחבר לחשבון Google שלך</div>
+      </div>
+      <div class="drive-file-list" id="driveFiles">
+        <div class="section-label" style="margin-top:1rem;">קבצי וידאו ב-Drive שלך</div>
+        <div class="file-item" onclick="selectFile(this,'vacation_video.mp4','124 MB')">
+          <i class="ti ti-video"></i><span class="file-name">vacation_video.mp4</span><span class="file-size">124 MB</span>
+        </div>
+        <div class="file-item" onclick="selectFile(this,'birthday_party.mov','340 MB')">
+          <i class="ti ti-video"></i><span class="file-name">birthday_party.mov</span><span class="file-size">340 MB</span>
+        </div>
+        <div class="file-item" onclick="selectFile(this,'presentation_recording.mp4','87 MB')">
+          <i class="ti ti-video"></i><span class="file-name">presentation_recording.mp4</span><span class="file-size">87 MB</span>
+        </div>
+        <div class="file-item" onclick="selectFile(this,'interview_raw.mkv','512 MB')">
+          <i class="ti ti-video"></i><span class="file-name">interview_raw.mkv</span><span class="file-size">512 MB</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">בחר איכות</div>
+    <div class="quality-grid">
+      <div class="q-btn" onclick="selectQ(this,'240p')">
+        <div class="q-name">240p</div><div class="q-size">~50 MB</div>
+      </div>
+      <div class="q-btn active" onclick="selectQ(this,'360p')">
+        <div class="q-name">360p</div><div class="q-size">~120 MB</div>
+      </div>
+      <div class="q-btn" onclick="selectQ(this,'720p')">
+        <div class="q-name">720p</div><div class="q-size">~350 MB</div>
+        <div class="q-badge">HD</div>
+      </div>
+      <div class="q-btn" onclick="selectQ(this,'1080p')">
+        <div class="q-name">1080p</div><div class="q-size">~800 MB</div>
+        <div class="q-badge">FHD</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">פורמט קובץ</div>
+    <div class="format-row">
+      <div class="fmt-btn active" onclick="selectFmt(this,'mp4')">MP4</div>
+      <div class="fmt-btn" onclick="selectFmt(this,'3gp')">3GP</div>
+      <div class="fmt-btn" onclick="selectFmt(this,'mkv')">MKV</div>
+      <div class="fmt-btn" onclick="selectFmt(this,'webm')">WebM</div>
+      <div class="fmt-btn" onclick="selectFmt(this,'mp3')">MP3 (שמע)</div>
+    </div>
+  </div>
+
+  <button class="btn-download" onclick="startDownload()">
+    <i class="ti ti-download"></i> הורד סרטון
+  </button>
+  <div class="progress-bar" id="progBar"><div class="progress-fill" id="progFill"></div></div>
+  <div class="status-msg" id="statusMsg"></div>
+
+  <div class="supported">
+    <span class="site-tag">YouTube</span>
+    <span class="site-tag">Instagram</span>
+    <span class="site-tag">TikTok</span>
+    <span class="site-tag">Facebook</span>
+    <span class="site-tag">Twitter/X</span>
+    <span class="site-tag">Google Drive</span>
+  </div>
+</div>
+
+<script>
+let selQ = '360p', selFmt = 'mp4', curSource = 'url', driveConnected = false, selectedFile = null;
+const fakeVideos = [
+  { title: 'איך להכין פסטה מושלמת בבית', dur: '12:34', chan: 'Chef Avi' },
+  { title: 'טיול ברחובות תל אביב', dur: '8:20', chan: 'Israel Vibes' },
+  { title: 'לימוד JavaScript מהיר', dur: '45:00', chan: 'Dev Academy' },
+];
+function switchSource(src) {
+  curSource = src;
+  document.getElementById('tab-url').classList.toggle('active', src === 'url');
+  document.getElementById('tab-drive').classList.toggle('active', src === 'drive');
+  document.getElementById('url-panel').style.display = src === 'url' ? 'block' : 'none';
+  document.getElementById('drive-panel').style.display = src === 'drive' ? 'block' : 'none';
+  document.getElementById('statusMsg').textContent = '';
+}
+function connectDrive() {
+  showStatus('מתחבר ל-Google Drive...', '');
+  setTimeout(() => {
+    driveConnected = true;
+    const box = document.getElementById('driveBox');
+    box.classList.add('connected');
+    const btn = box.querySelector('.btn-gdrive');
+    btn.innerHTML = '<i class="ti ti-circle-check" style="font-size:18px;color:#3B6D11"></i> מחובר ל-Drive';
+    btn.style.pointerEvents = 'none';
+    document.getElementById('driveHint').textContent = 'מחובר בהצלחה';
+    document.getElementById('driveHint').className = 'drive-hint ok';
+    document.getElementById('driveFiles').style.display = 'block';
+    showStatus('', '');
+  }, 1000);
+}
+function selectFile(el, name, size) {
+  document.querySelectorAll('.file-item').forEach(f => f.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedFile = { name, size };
+  showStatus('נבחר: ' + name + ' (' + size + ')', 'ok');
+}
+function selectQ(el, q) {
+  document.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  selQ = q;
+}
+function selectFmt(el, fmt) {
+  document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  selFmt = fmt;
+}
+function analyze() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { showStatus('אנא הדבק קישור לסרטון', 'err'); return; }
+  showStatus('מנתח קישור...', '');
+  setTimeout(() => {
+    const v = fakeVideos[Math.floor(Math.random() * fakeVideos.length)];
+    document.getElementById('vidTitle').textContent = v.title;
+    document.getElementById('vidDur').innerHTML = '<i class="ti ti-clock" style="font-size:12px;vertical-align:-1px"></i> ' + v.dur;
+    document.getElementById('vidChan').innerHTML = '<i class="ti ti-user" style="font-size:12px;vertical-align:-1px"></i> ' + v.chan;
+    document.getElementById('previewBox').style.display = 'block';
+    showStatus('הסרטון זוהה בהצלחה', 'ok');
+  }, 900);
+}
+function startDownload() {
+  if (curSource === 'url') {
+    if (!document.getElementById('urlInput').value.trim()) { showStatus('אנא הדבק קישור לסרטון', 'err'); return; }
+  } else {
+    if (!driveConnected) { showStatus('אנא התחבר ל-Google Drive תחילה', 'err'); return; }
+    if (!selectedFile) { showStatus('אנא בחר קובץ מה-Drive', 'err'); return; }
+  }
+  const bar = document.getElementById('progBar');
+  const fill = document.getElementById('progFill');
+  bar.style.display = 'block';
+  fill.style.width = '0%';
+  const src = (curSource === 'drive' && selectedFile) ? selectedFile.name : 'הסרטון';
+  showStatus('מוריד: ' + src + ' ' + selQ + ' ' + selFmt.toUpperCase() + '...', '');
+  let pct = 0;
+  const iv = setInterval(() => {
+    pct += Math.random() * 12;
+    if (pct >= 100) {
+      pct = 100;
+      clearInterval(iv);
+      fill.style.width = '100%';
+      showStatus('ההורדה הושלמה!', 'ok');
+      setTimeout(() => { bar.style.display = 'none'; fill.style.width = '0%'; }, 3000);
+    } else {
+      fill.style.width = Math.round(pct) + '%';
+    }
+  }, 200);
+}
+function showStatus(msg, cls) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.className = 'status-msg ' + (cls || '');
+}
+switchSource('url');
+</script>
+</body>
+</html>
